@@ -1,0 +1,6 @@
+# only to rebuild the fonts and run the tests; the masar tool itself needs nothing
+fonttools
+skia-pathops
+uharfbuzz
+python-bidi
+pytest
