@@ -150,7 +150,8 @@ def test_opentype_marks_land_where_the_tool_puts_them(hbfont):
     for t in SAMPLES:
         for w in t.split():
             glyphs, _ = hb_shape(hbfont, w)
-            theirs = sorted((g, x, y) for g, x, y in glyphs if g in MARKS)
+            # in the font files a mark sits 150 units right of its origin, see build.py
+            theirs = sorted((g, x + 150, y) for g, x, y in glyphs if g in MARKS)
             ours, x = [], 0
             for it in shape_line(w):
                 k = 0
@@ -186,6 +187,17 @@ def test_order_matches_a_full_bidi_implementation(text):
             assert it.glyph == shaping.OTHERS[ch], (text, it, ch)
         else:
             assert it.glyph not in table, (text, it, ch)
+
+
+@pytest.mark.parametrize("base", ["rtl", "ltr"])
+@pytest.mark.parametrize("text", [
+    "كلمة ABC (DEF) كلمة", "العربية (Arabic) نص", "Arabic العربية text", "نسخة Inkscape 1.4 الجديدة.", "a (ب) c", "[x] نص (y ز) 5% w",
+    "3 kg من 12.5 كغ", "مرحبا!", "Hello, عالم!", "(ABC) (د) 10-20 XY", "ABC 123 نص 456", "", "...",
+])
+def test_mixed_text_matches_a_full_bidi_implementation(text, base):
+    get_display = pytest.importorskip("bidi").get_display
+    order = shaping.visual_order(shaping.levels(text, base))
+    assert "".join(text[i] for i in order) == get_display(text, base_dir=base[0].upper())
 
 
 # ------------------------------------------------------------- output
@@ -240,7 +252,7 @@ def test_javascript_matches_python():
         pytest.skip("node is not installed")
     opts = [{}, {"size": 8, "width": 60}, {"width": 90, "align": "justify", "kashida": True, "dots": "dash"},
             {"align": "center", "stitch": False}, {"width": 75, "align": "justify"}]
-    texts = SAMPLES + ["عام 2026 م (٢٤/١٢)", "خصم 50% [1] «٢»", "سطر\n\nثانٍ وثالث", "5+3=8", ""] + sorted(set(words()))
+    texts = SAMPLES + ["عام 2026 م (٢٤/١٢)", "خصم 50% [1] «٢»", "سطر\n\nثانٍ وثالث", "5+3=8", "", "كلمة ABC (DEF) 12 كلمة «x y» (z) نص"] + sorted(set(words()))
     cases = [(t, o) for t in texts for o in (opts if len(t) > 12 else opts[:1])]
     run = subprocess.run(["node", str(ROOT / "tests" / "dump.js")], input=json.dumps(cases), capture_output=True, text=True, check=True)
     for (t, o), js in zip(cases, json.loads(run.stdout)):

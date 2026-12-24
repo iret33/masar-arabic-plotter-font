@@ -159,21 +159,28 @@ def _order(marks):
 
 
 # ---------------------------------------------------------------- direction
-def levels(text):
-    """Embedding levels (1 or 2) for a right-to-left line without Latin letters."""
+PAIRS = {"(": ")", "[": "]"}
+
+
+def levels(text, base="rtl"):
+    """Embedding level of each character of one line: even levels read left to
+    right, odd ones right to left. This is Unicode's bidi algorithm without the
+    explicit embedding characters, which plain labels and verses do not use."""
+    home = "R" if base == "rtl" else "L"
     cls = []
-    strong = "R"
+    strong = home
     for c in text:
         t = unicodedata.bidirectional(c)
         if t == "NSM":
-            t = cls[-1] if cls else "R"
-        elif t in ("AL", "R"):
+            t = cls[-1] if cls else home
+        elif t in ("AL", "R", "L"):
             strong = t
-            t = "R"
+            t = "L" if t == "L" else "R"
         elif t == "EN" and strong == "AL":
             t = "AN"
         cls.append(t)
     n = len(cls)
+    # separators and signs that belong to a number
     for i in range(1, n - 1):
         a, b = cls[i - 1], cls[i + 1]
         if a == b and ((cls[i] == "ES" and a == "EN") or (cls[i] == "CS" and a in ("EN", "AN"))):
@@ -189,7 +196,63 @@ def levels(text):
             i = j
         else:
             i += 1
-    return [2 if t in ("EN", "AN") else 1 for t in cls]
+    # numbers inside left-to-right text belong to it
+    strong = home
+    for i, t in enumerate(cls):
+        if t in ("L", "R"):
+            strong = t
+        elif t == "EN" and strong == "L":
+            cls[i] = "L"
+    side = {"L": "L", "R": "R", "EN": "R", "AN": "R"}
+    # brackets go as a pair
+    stack, pairs = [], []
+    for i, c in enumerate(text):
+        if cls[i] in side:
+            continue
+        if c in PAIRS:
+            stack.append((PAIRS[c], i))
+        elif c in PAIRS.values():
+            for k in range(len(stack) - 1, -1, -1):
+                if stack[k][0] == c:
+                    pairs.append((stack[k][1], i))
+                    del stack[k:]
+                    break
+    for a, b in sorted(pairs):
+        inside = {side[t] for t in cls[a + 1:b] if t in side}
+        if home in inside:
+            cls[a] = cls[b] = home
+        elif inside:
+            before = next((side[t] for t in reversed(cls[:a]) if t in side), home)
+            cls[a] = cls[b] = before
+    # everything else follows its neighbours when they agree, else the line
+    i = 0
+    while i < n:
+        if cls[i] in side:
+            i += 1
+            continue
+        j = i
+        while j < n and cls[j] not in side:
+            j += 1
+        a = side[cls[i - 1]] if i else home
+        b = side[cls[j]] if j < n else home
+        cls[i:j] = [a if a == b else home] * (j - i)
+        i = j
+    table = {"R": 1, "EN": 2, "AN": 2, "L": 2 if home == "R" else 0}
+    return [table[t] for t in cls]
+
+
+def visual_order(lv):
+    """Positions 0..n-1 in the order they stand on the page, left to right."""
+    order = list(range(len(lv)))
+    for level in range(max(lv, default=0), 0, -1):
+        i = 0
+        while i < len(order):
+            j = i
+            while j < len(order) and lv[order[j]] >= level:
+                j += 1
+            order[i:j] = order[i:j][::-1]
+            i = max(j, i + 1)
+    return order
 
 
 def shape_line(text):
@@ -197,14 +260,7 @@ def shape_line(text):
     text = normalise(text).strip(" \t\r\n").replace("\t", " ")
     lv = levels(text)
     items = shape("".join(MIRROR.get(c, c) if lv[i] == 1 else c for i, c in enumerate(text)))
-    out, run = [], []
-    for it in reversed(items):
-        if lv[it.index] == 2:
-            run.append(it)
-        else:
-            out += run[::-1] + [it]
-            run = []
-    return out + run[::-1]
+    return [items[i] for i in visual_order([lv[it.index] for it in items])]
 
 
 # ---------------------------------------------------------------- pre-shaped text

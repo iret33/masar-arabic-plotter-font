@@ -29,11 +29,7 @@ def write_svg(strokes, width, height, margin=10.0, pen=0.3, layers=False, title=
             f'stroke-width="{num(pen)}" stroke-linecap="round" stroke-linejoin="round" '
             f'transform="translate({num(margin)} {num(margin)})">'
         )
-        out += [f'<path d="{to_d3(s.path)}"/>' for s in chosen]
+        out += [f'<path d="{to_d(s.path, 3)}"/>' for s in chosen]
         out.append("</g>")
     out.append("</svg>")
     return "\n".join(out) + "\n"
-
-
-def to_d3(path):
-    return "".join(c[0] + " ".join(f"{v:.3f}".rstrip("0").rstrip(".") or "0" for v in c[1:]) for c in path).replace("-0 ", "0 ")

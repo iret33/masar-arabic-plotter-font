@@ -50,23 +50,33 @@ vpype read out.svg linesort write --page-size a4 --center ready.svg
 
 ### 3. In Inkscape, with Hershey Text
 
-Hershey Text places characters one by one from left to right and does not shape Arabic, so give it text that is already shaped:
+Type normal Arabic with the text tool, then turn it into pen strokes from the menu.
 
-```sh
-masar --preshaped "الخط العربي"
-```
+![Typed Arabic before and after Hershey Text Arabic in Inkscape 1.4](docs/inkscape.png)
 
-1. Paste the result into a text object. It looks wrong on the canvas, and that is expected.
-2. Open **Extensions > Text > Hershey Text**, choose **Other** as the font, and give the full path of `fonts/Masar-Regular.svg`.
-3. Apply.
+**Install it once**, on macOS, Windows or Linux:
 
-Harakat are left out on this route, because Hershey Text cannot position them. Use route 1 or 2 for vocalised text.
+1. Download [`inkscape/hershey-text-arabic.zip`](inkscape/hershey-text-arabic.zip) and unzip it. On a Mac, Safari may unzip it for you.
+2. In Inkscape, open **Preferences** (or **Settings**), then **System**, and press **Open** beside **User extensions**. On a Mac this folder is usually `~/Library/Application Support/org.inkscape.Inkscape/config/inkscape/extensions`.
+3. Move the whole `hershey-text-arabic` folder in there, then quit Inkscape and open it again.
+
+**Use it:**
+
+1. Type your Arabic in any font. The right-to-left button in the text toolbar makes the canvas easier to read, but the result is in the right order either way.
+2. Select the text, or select nothing to convert all the text in the drawing.
+3. Choose **Extensions > Text > Hershey Text Arabic** and press **Apply**.
+
+It keeps harakat, several lines, text size, position, alignment and transforms. Latin words inside the Arabic use Hershey Sans, or whichever font face you choose.
+
+**How it relates to Hershey Text.** Hershey Text draws one glyph per character from left to right, so no font file alone can make it join Arabic. Hershey Text Arabic is a menu entry of its own, right beside it. It runs the Hershey Text that comes with your Inkscape and adds one step of ours: each Arabic word is joined and put in order before Hershey Text places it. The original Hershey Text is not changed.
+
+Text on a path and old flowed text are not supported. For the original Hershey Text there is still a font file, `fonts/Masar-Regular.svg`, which needs text prepared with `masar --preshaped "الخط العربي"` and has no harakat.
 
 ### 4. In design software
 
 `fonts/Masar-Regular.otf` installs like any font and shapes Arabic by itself. It holds two versions of each letter: open strokes in its SVG table, and an ordinary outline for the screen.
 
-- **Programs that ignore the SVG table use the outline.** Inkscape 1.2 does, so *Object to Path* gives outlines there. Use it for preview only.
+- **Inkscape** shows it well on the canvas, but *Object to Path* gives outlines (tried in 1.2 and 1.4). Use it to see your layout, then Hershey Text Arabic for the strokes.
 - **Adobe Illustrator and InDesign** are reported by [Relief SingleLine](https://github.com/isdat-type/Relief-SingleLine), a Latin font built the same way, to give open paths on *Create Outlines*. We have not tested Masar there.
 
 ### 5. In your own code
@@ -96,14 +106,15 @@ Tested (`python -m pytest`):
 - the OpenType font, shaped by HarfBuzz, picks the same letters and puts harakat in the same places as the tool
 - line order matches a separate bidi implementation, for text with numbers, dates and brackets
 - the JavaScript version gives the same strokes as the Python one
+- the Inkscape extension gives those same strokes, at the right place for every alignment, and leaves Latin text exactly as Hershey Text draws it
 
-Also tried by hand: the SVG font through Hershey Text in Inkscape 1.2, and the SVG output through vpype 1.15 to SVG and HPGL.
+Also tried in the programs themselves: Hershey Text Arabic in Inkscape 1.2.2 and 1.4.3 on Linux, where the strokes fall inside the same text drawn on the canvas, and the SVG output through vpype 1.15 to SVG and HPGL.
 
-**Not tested yet:** a physical plotter, Adobe software, LightBurn, Cricut and Silhouette software. Reports and photos are welcome in the issues.
+**Not tested yet:** a physical plotter, Inkscape on macOS and Windows, Adobe software, LightBurn, Cricut and Silhouette software. Reports and photos are welcome in the issues.
 
 Known limits:
 
-- There are no Latin letters. The tool names any character it leaves out.
+- There are no Latin letters. The tool names any character it leaves out, and in Inkscape a Hershey font fills in.
 - Urdu's extra letters (ٹ ڈ ڑ ے and others) are not drawn yet.
 - There is no TrueType "single-line" file. That format closes every contour, so a plotter would draw each stroke twice.
 
@@ -129,4 +140,4 @@ python -m pytest
 
 ## Licence
 
-The font files and drawings are under the [SIL Open Font License 1.1](OFL.txt), so you can use them freely, also in work you sell. The code is under the [MIT licence](LICENSE-CODE.txt).
+The font files and drawings are under the [SIL Open Font License 1.1](OFL.txt), so you can use them freely, also in work you sell. The code is under the [MIT licence](LICENSE-CODE.txt), except the Inkscape extension, which builds on Hershey Text and is under the [GPL, version 2 or later](inkscape/COPYING.txt).

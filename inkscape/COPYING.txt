@@ -1,0 +1,8 @@
+hershey_arabic.inx is Inkscape's Hershey Text dialog, copyright Windell H. Oskay,
+www.evilmadscientist.com, with small changes for Masar. hershey_arabic.py extends
+that extension. Both are free software under the GNU General Public License,
+version 2 or, at your option, any later version:
+see GPL-2.txt.
+
+The masar folder has its own licences: LICENSE-CODE.txt (MIT) for the code and
+OFL.txt (SIL Open Font License 1.1) for the drawings of the letters.

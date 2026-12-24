@@ -103,10 +103,12 @@ def length(path):
     return sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(p, p[1:]))
 
 
-def num(v):
-    s = f"{v:.2f}".rstrip("0").rstrip(".")
+def num(v, places=2):
+    s = f"{v:.{places}f}"
+    if "." in s:
+        s = s.rstrip("0").rstrip(".")
     return "0" if s in ("-0", "") else s
 
 
-def to_d(path):
-    return "".join(c[0] + " ".join(num(v) for v in c[1:]) for c in path)
+def to_d(path, places=2):
+    return "".join(c[0] + " ".join(num(v, places) for v in c[1:]) for c in path)

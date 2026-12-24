@@ -67,7 +67,7 @@ function createMasar(font) {
     if (c === "\u200f") return "R";
     if (c === "\u200e") return "L";
     if (c === ZWNJ || c === ZWJ || c === "\ufeff") return "BN";
-    return "ON";
+    return /\p{L}/u.test(c) ? "L" : "ON";
   };
   function levels(chars) {
     const cls = [];
@@ -75,7 +75,7 @@ function createMasar(font) {
     for (const c of chars) {
       let t = bidiClass(c);
       if (t === "NSM") t = cls.length ? cls[cls.length - 1] : "R";
-      else if (t === "AL" || t === "R") { strong = t; t = "R"; }
+      else if (t === "AL" || t === "R" || t === "L") { strong = t; t = t === "L" ? "L" : "R"; }
       else if (t === "EN" && strong === "AL") t = "AN";
       cls.push(t);
     }
@@ -90,7 +90,34 @@ function createMasar(font) {
       if ((i && cls[i - 1] === "EN") || (j < cls.length && cls[j] === "EN")) cls.fill("EN", i, j);
       i = j - 1;
     }
-    return cls.map((t) => (t === "EN" || t === "AN" ? 2 : 1));
+    strong = "R";
+    cls.forEach((t, i) => {
+      if (t === "L" || t === "R") strong = t;
+      else if (t === "EN" && strong === "L") cls[i] = "L";
+    });
+    const side = { L: "L", R: "R", EN: "R", AN: "R" }, close = { "(": ")", "[": "]" };
+    const stack = [], pairs = [];
+    chars.forEach((c, i) => {
+      if (side[cls[i]]) return;
+      if (close[c]) stack.push([close[c], i]);
+      else if (c === ")" || c === "]") for (let k = stack.length - 1; k >= 0; k--) {
+        if (stack[k][0] === c) { pairs.push([stack[k][1], i]); stack.length = k; break; }
+      }
+    });
+    for (const [a, b] of pairs.sort((p, q) => p[0] - q[0])) {
+      const inside = cls.slice(a + 1, b).map((t) => side[t]).filter(Boolean);
+      if (inside.includes("R")) cls[a] = cls[b] = "R";
+      else if (inside.length) cls[a] = cls[b] = cls.slice(0, a).map((t) => side[t]).filter(Boolean).pop() || "R";
+    }
+    for (let i = 0; i < cls.length; i++) {
+      if (side[cls[i]]) continue;
+      let j = i;
+      while (j < cls.length && !side[cls[j]]) j++;
+      const a = i ? side[cls[i - 1]] : "R", b = j < cls.length ? side[cls[j]] : "R";
+      cls.fill(a === b ? a : "R", i, j);
+      i = j - 1;
+    }
+    return cls.map((t) => (t === "R" ? 1 : 2));
   }
   function shapeLine(text) {
     const chars = Array.from(normalise(text).replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, "").replace(/\t/g, " "));

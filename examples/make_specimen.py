@@ -10,9 +10,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from masar.geometry import num
+from masar.geometry import num, to_d
 from masar.layout import layout
-from masar.svg import to_d3
 
 INK, RED, BLUE = "#1c1b19", "#c8102e", "#0057b8"
 PAGE = 200
@@ -21,7 +20,7 @@ INNER = 164
 
 def group(strokes, x, y, pen, colours):
     out = [f'<g transform="translate({num(x)} {num(y)})" stroke-width="{num(pen)}">']
-    out += [f'<path d="{to_d3(s.path)}" stroke="{colours[s.kind]}"/>' for s in strokes]
+    out += [f'<path d="{to_d(s.path, 3)}" stroke="{colours[s.kind]}"/>' for s in strokes]
     return out + ["</g>"]
 
 
@@ -50,7 +49,7 @@ def pen_path():
     out = ['<g transform="translate(12 12)" stroke-width="0.9">']
     for i, s in enumerate(strokes):
         c = "#%02x%02x%02x" % tuple(int(255 * v) for v in colorsys.hsv_to_rgb(i * 0.618 % 1, 0.85, 0.72))
-        out.append(f'<path d="{to_d3(s.path)}" stroke="{c}"/>')
+        out.append(f'<path d="{to_d(s.path, 3)}" stroke="{c}"/>')
         if s.kind == "letter":
             x, y = s.path[0][1:]
             out.append(f'<circle cx="{num(x)}" cy="{num(y)}" r="1.1" fill="#fff" stroke="{c}" stroke-width="0.6"/>')

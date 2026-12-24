@@ -7,6 +7,7 @@
 import json
 import pathlib
 import sys
+import zipfile
 
 ROOT = pathlib.Path(__file__).parent
 sys.path.insert(0, str(ROOT / "src"))
@@ -24,6 +25,7 @@ from masar.layout import dot_path, glyph_strokes
 
 PEN = 44          # line thickness of the on-screen outlines, in font units
 ASCENT, DESCENT = 1050, -450
+MARK_X = 150      # harakat are drawn around x=0, but Inkscape cuts off what lies left of it
 FEA_ORDER = ("isol", "init", "medi", "fina")
 COPYRIGHT = "Copyright 2026 The Masar Project Authors (https://github.com/iret33/masar-arabic-plotter-font)"
 LICENCE = "This Font Software is licensed under the SIL Open Font License, Version 1.1. https://openfontlicense.org"
@@ -102,7 +104,7 @@ def features(glyphs):
         out.append(f"  sub lam.medi {fam}.fina by {lig}.fina;")
     out += ["} lamalef;", "feature rlig { lookup lamalef; } rlig;"]
     for m in MARKS.values():
-        out.append(f"markClass {m.name} <anchor 0 0> @{'BELOW' if m.below else 'ABOVE'};")
+        out.append(f"markClass {m.name} <anchor {MARK_X} 0> @{'BELOW' if m.below else 'ABOVE'};")
     bases = [n for n in glyphs if n != "space" and glyphs[n].arms is None]
     ligs = [n for n in glyphs if glyphs[n].arms]
     out.append("feature mark {")
@@ -122,7 +124,7 @@ def features(glyphs):
         for m in MARKS.values():
             if m.below == below:
                 y = -(m.height + CLEAR * 0.7) if below else m.height + CLEAR * 0.7
-                out.append(f"    pos mark {m.name} <anchor 0 {r(y)}> mark @{cls};")
+                out.append(f"    pos mark {m.name} <anchor {MARK_X} {r(y)}> mark @{cls};")
         out.append(f"  }} mk{cls};")
     out.append("} mkmk;")
     return "\n".join(out)
@@ -147,7 +149,7 @@ def opentype(style, dots, path):
     for n, src in COPIES.items():
         drawings[n], adv[n], glyphs[n] = drawings[src], adv[src], GLYPHS[src]
     for n, m in MARKS.items():
-        drawings[n], adv[n] = m.strokes, 0
+        drawings[n], adv[n] = [transform(p, e=MARK_X) for p in m.strokes], 0
     drawings[".notdef"], adv[".notdef"] = [[("M", 60, 0), ("L", 290, 0), ("L", 290, 500), ("L", 60, 500), ("L", 60, 0)]], 350
     for n in ("zwnj", "zwj"):
         drawings[n], adv[n] = [], 0
@@ -246,6 +248,21 @@ def data():
     }
 
 
+# ------------------------------------------------------------------ Inkscape
+def inkscape_zip():
+    """The folder that goes into Inkscape's user extensions, as one download."""
+    top = "hershey-text-arabic/"
+    files = {top + p.name: p for p in sorted((ROOT / "inkscape").iterdir()) if p.suffix in (".inx", ".py", ".txt")}
+    files.update({top + "masar/" + p.name: p for p in sorted((ROOT / "src" / "masar").glob("*.py")) if p.name != "__main__.py"})
+    files[top + "masar/OFL.txt"] = ROOT / "OFL.txt"
+    files[top + "masar/LICENSE-CODE.txt"] = ROOT / "LICENSE-CODE.txt"
+    with zipfile.ZipFile(ROOT / "inkscape" / "hershey-text-arabic.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        for name, path in files.items():
+            info = zipfile.ZipInfo(name, (2026, 12, 24, 0, 0, 0))  # fixed, so that builds repeat exactly
+            info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+            z.writestr(info, path.read_bytes())
+
+
 def main():
     fonts = ROOT / "fonts"
     fonts.mkdir(exist_ok=True)
@@ -261,6 +278,7 @@ def main():
         js = (ROOT / "web" / "masar.js").read_text(encoding="utf-8")
         html = page.read_text(encoding="utf-8").replace("/*MASAR_JS*/", js).replace("/*MASAR_DATA*/null", blob)
         (docs / "index.html").write_text(html, encoding="utf-8")
+    inkscape_zip()
     print("built", ", ".join(sorted(p.name for p in fonts.iterdir())))
 
 
