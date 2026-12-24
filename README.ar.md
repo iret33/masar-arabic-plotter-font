@@ -40,13 +40,13 @@ masar "الخط العربي" -o out.svg --size 15
 
 | الخيار | عمله |
 | --- | --- |
-| `--size 15` | ارتفاع حرف الألف بالمليمتر |
-| `--width 160` | عرض السطر بالمليمتر |
-| `--align center` | المحاذاة: `right` أو `center` أو `left` أو `justify` |
-| `--kashida` | ضبط السطر بالكشيدة (مع `--width`) |
-| `--layers` | طبقة للحروف وطبقة للنقاط وطبقة للحركات، لأقلام مختلفة |
-| `--dots dash` | نقاط على شكل شرطات قصيرة |
-| `--file text.txt` | قراءة النص من ملف |
+| <code dir="ltr">--size 15</code> | ارتفاع حرف الألف بالمليمتر |
+| <code dir="ltr">--width 160</code> | عرض السطر بالمليمتر |
+| <code dir="ltr">--align center</code> | المحاذاة: `right` أو `center` أو `left` أو `justify` |
+| <code dir="ltr">--kashida</code> | ضبط السطر بالكشيدة (مع <code dir="ltr">--width</code>) |
+| <code dir="ltr">--layers</code> | طبقة للحروف وطبقة للنقاط وطبقة للحركات، لأقلام مختلفة |
+| <code dir="ltr">--dots dash</code> | نقاط على شكل شرطات قصيرة |
+| <code dir="ltr">--file text.txt</code> | قراءة النص من ملف |
 
 كل مسار في ملف SVG هو نزول واحد للقلم، والوحدة هي المليمتر. ويمكن فتح الملف مباشرة في vpype أو Inkscape أو برنامج جهازك.
 
